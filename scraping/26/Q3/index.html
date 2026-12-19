@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q3 Upload Activity</title>
+<style>
+:root{--bg:#faf9f5;--panel:#fff;--fg:#1f1e1d;--mut:#55544f;--line:#e6e3dc;--grid:#ece9e2;--sb:#c9c5bb;--sbh:#a8a49a}
+@media(prefers-color-scheme:dark){:root{--bg:#1f1e1d;--panel:#2a2927;--fg:#f1efe9;--mut:#c4c2bc;--line:#3b3a37;--grid:#34332f;--sb:#5a5853;--sbh:#77746d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,Roboto,"Helvetica Neue",Arial,"Liberation Sans","DejaVu Sans",sans-serif;padding:48px 32px}
+.q{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:20px;padding:0 4px}
+header .chips,header .lede{margin-top:0}
+h1{font-weight:600;font-size:34px;margin:0}
+h2{font-size:17px;font-weight:600;margin:0}
+p{margin:0}
+.lede{font-size:18px;line-height:1.65;max-width:62ch;margin-top:10px}
+.note{color:var(--mut);font-size:15px;max-width:70ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:color-mix(in srgb,#508EBD 22%,var(--panel));border-color:color-mix(in srgb,#508EBD 55%,var(--panel));color:var(--fg);font-weight:600}
+#pp[aria-pressed=true]{background:var(--panel);border-color:#fff}
+.chip[data-p][aria-pressed=true]:not([data-p="*"]){background:color-mix(in srgb,var(--c) 24%,var(--panel));border-color:color-mix(in srgb,var(--c) 60%,var(--panel))}
+.chips[data-all=false] .chip[aria-pressed=false]{opacity:.55}
+.prog{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:360px;padding:0 8px 0 52px;position:relative}
+.pgrid{position:absolute;left:52px;right:8px;border-top:1px dashed var(--grid);pointer-events:none}
+.plab{position:absolute;left:0;width:44px;text-align:right;font-size:12px;line-height:16px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pcol{position:relative;z-index:1;flex:0 0 60px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.pval{font-variant-numeric:tabular-nums;font-weight:600;min-height:20px;color:var(--fg)}
+.pbar{width:14%;border-radius:4px 4px 0 0;transition:height .45s ease-out}
+.pcol.join{animation:joinIn .5s ease-out}
+.pcol.idle{opacity:.4;filter:grayscale(1)}
+@keyframes joinIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.pval.pop{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(1.3)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.pbar{transition:none}.pcol.join,.pval.pop{animation:none}}
+.pname{margin:6px 0 4px;color:var(--mut);font-size:14px;min-height:20px}
+.spx{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.spx button{font:inherit;font-size:13px;color:var(--mut);background:none;border:0;padding:2px 6px;cursor:pointer;border-radius:4px}
+.spx button:hover{color:var(--fg)}
+.spx button[aria-pressed=true]{color:var(--fg);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.prog-date{display:flex;align-items:center;gap:10px;margin:0;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog-date::before,.prog-date::after{content:"";flex:1;border-top:1px solid var(--line)}
+.prog-date .pd-text{display:flex;align-items:center;overflow:hidden;padding:0 2px}
+.prog-date.done .pd-text{color:color-mix(in srgb,var(--fg) 40%,transparent)}
+.prog-date .dchg{display:inline-block;animation:dayScroll .4s cubic-bezier(.2,.7,.2,1)}
+@keyframes dayScroll{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.prog-date .dchg{animation:none}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card{display:flex;flex-direction:column;gap:18px;min-width:0;padding:28px 32px}
+.k,.s{color:var(--mut);font-size:15px}
+.v{font-weight:600;font-size:34px;line-height:1.2;font-variant-numeric:tabular-nums}
+.brow{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:22px;align-items:center;padding:9px 0}
+.bname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:14px;border-radius:0 4px 4px 0;min-width:2px}
+.bval{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.bval .pct{margin-left:16px;display:inline-block;min-width:5.5ch}
+.bval>span:first-child{display:inline-block;min-width:3ch;text-align:center}
+.pct{color:var(--mut);margin-left:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mut)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.chart{position:relative;min-height:400px;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+.chart::-webkit-scrollbar{height:8px}
+.chart::-webkit-scrollbar-track{background:transparent}
+.chart::-webkit-scrollbar-thumb{background:var(--sb);border-radius:999px}
+.chart::-webkit-scrollbar-thumb:hover{background:var(--sbh)}
+.chart svg{display:block;max-width:100%}
+.tick{fill:var(--mut);font-size:13px}
+.ctip{position:fixed;display:none;z-index:50;pointer-events:none;min-width:0;max-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);padding:3px 7px;font-size:12.5px;line-height:1.25;color:var(--fg)}
+.ctip-h{font-weight:700;font-size:14px}
+.ctip-t{color:var(--mut);margin-top:2px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.ctip-m{color:var(--mut);margin-top:4px}
+.ctip-l{display:flex;flex-direction:column;gap:4px}
+.ctip-r{white-space:nowrap}
+.ctip-c{font-weight:700;font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.15);color:var(--fg);border-radius:6px;padding:3px 7px;font-size:12.5px;line-height:1.25;white-space:nowrap;z-index:3;display:none}
+.heatwrap{overflow-x:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+.heatwrap::-webkit-scrollbar{height:8px}
+.heatwrap::-webkit-scrollbar-track{background:transparent}
+.heatwrap::-webkit-scrollbar-thumb{background:var(--sb);border-radius:999px}
+.heatwrap::-webkit-scrollbar-thumb:hover{background:var(--sbh)}
+.heat{display:grid;gap:5px;min-width:max-content}
+.hd{font-size:13px;color:var(--mut);text-align:center;line-height:1.1;min-height:26px}
+.hd{display:flex;align-items:center;justify-content:center;min-height:34px;border-radius:6px}
+.hd.wk{background:color-mix(in srgb,#508EBD 35%,transparent);color:var(--fg);font-weight:600}
+.wknote{display:flex;align-items:center}
+.wksw{background:color-mix(in srgb,#508EBD 35%,transparent);flex:none}
+.hn{font-size:14px;white-space:nowrap;align-self:stretch;display:flex;align-items:center;padding-right:12px;position:sticky;left:0;z-index:2;background:var(--panel)}
+.cell{height:42px;border-radius:6px;font-size:14px;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.piewrap{display:flex;justify-content:center}
+.piewrap svg{flex:none}
+.pielist{flex:1;min-width:220px;display:flex;flex-direction:column}
+.pierow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pierow .bname{display:flex;align-items:center}
+.cbar{display:inline-block;width:70px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--fg) 10%,transparent);vertical-align:middle;margin-right:8px;overflow:hidden}
+.cbar i{display:block;height:100%;border-radius:4px}
+.spark{display:block;margin:0 auto}
+.gapdates{opacity:.65;white-space:pre}
+.starcell{display:inline-flex;align-items:center;gap:8px}
+.bigstar{flex:none}
+.starscore{font-size:18px;font-weight:600}
+.tile .v.sm{font-size:26px}
+.card-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.card-head .dot{color:var(--mut);font-size:18px;line-height:1}
+.cal{display:flex;flex-direction:column;gap:12px;max-width:406px;width:100%;margin:0 auto}
+.cal-nav{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.cal-navbtns{display:flex;justify-content:center;gap:6px;min-width:0}
+.cal-navbtns .chip{padding:6px 10px}
+.cal-navbtns{align-items:center}
+.cal-year{font-size:16px;font-weight:600}
+.cal-dot{color:var(--mut);font-size:16px;line-height:1}
+.cal-navbtns .chip[aria-pressed=true]{background:transparent;border-color:#5f9ea0;box-shadow:inset 0 0 0 1px #5f9ea0;color:var(--fg)}
+.cal-title{text-align:center;font-size:19px;font-weight:600}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 6px}
+.cal-wd{font-size:13px;font-weight:600;text-align:center;padding:6px 0;border-radius:8px;color:var(--mut)}
+.cal-wd.wk{background:color-mix(in srgb,#508EBD 35%,transparent);color:var(--fg)}
+.cal-cd{display:flex;flex-direction:column;gap:4px;min-width:0;cursor:pointer}
+.cal-num{font-size:14px;font-weight:500;text-align:center;color:color-mix(in srgb,var(--fg) 38%,transparent);line-height:1}
+.cal-cd.ph{visibility:hidden}
+.cal-cd.out{opacity:.45}
+.cal-cd.empty .cal-num{font-weight:500}
+.dis{color:color-mix(in srgb,var(--fg) 38%,transparent)}
+.cal-cd:hover .cal-num{color:var(--fg);font-weight:700}
+.cal-day{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.cal-bands{position:absolute;inset:0;display:flex;flex-direction:column}
+.cal-band{min-height:3px}
+.cal-tot{position:absolute;bottom:4px;right:4px;font-size:13px;font-weight:700;line-height:1;padding:3px 5px;border-radius:6px;background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--fg)}
+.tw{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+.tw::-webkit-scrollbar{height:8px}
+.tw::-webkit-scrollbar-track{background:transparent}
+.tw::-webkit-scrollbar-thumb{background:var(--sb);border-radius:999px}
+.tw::-webkit-scrollbar-thumb:hover{background:var(--sbh)}
+.tw td:first-child,.tw thead th:first-child{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:1px 0 0 var(--line)}
+table{border-collapse:collapse;width:auto;margin:0 auto;font-variant-numeric:tabular-nums}
+th,td{text-align:center;padding:10px 22px;border-bottom:1px solid var(--line);white-space:nowrap}
+td:first-child,th.pc{text-align:left}
+.sep{border-left:1px solid var(--line)}
+th[colspan],th.doj{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+th{color:var(--mut);font-weight:600;font-size:14px}
+</style></head><body>
+<div class="q">
+<header><h1>Q3 Upload Activity</h1></header>
+<section class="tiles" id="tiles"></section>
+<section class="card"><div class="card-head"><h2>Work Share</h2><span class="dot" aria-hidden="true">•</span><div class="chips" id="shareviews" style="margin-top:0"><button type="button" class="chip" data-v="pie" aria-pressed="true">Pie chart</button><button type="button" class="chip" data-v="bars" aria-pressed="false">Bars</button></div></div><p class="note">Files uploaded by each person, with their share of the team total.</p><div id="bars"></div></section>
+<section class="card"><div class="card-head"><h2>Upload Frequency</h2><span class="dot" aria-hidden="true">•</span><div class="chips" id="views" style="margin-top:0"><button type="button" class="chip" data-v="calendar" aria-pressed="true">Calendar</button><button type="button" class="chip" data-v="lines" aria-pressed="false">Line chart</button><button type="button" class="chip" data-v="columns" aria-pressed="false">Columns</button></div></div><p class="note" id="dnote"></p><div class="chips" id="legend" style="margin-top:0"></div><div id="heat"></div><div class="chart" id="daily"></div></section>
+<section class="card"><div class="card-head"><h2>See Progress</h2></div><div class="chart" id="pbox"><div class="prog-date" id="pdate"><button type="button" class="chip" id="rs">Restart</button><div class="pd-text" id="pdtext"></div><button type="button" class="chip" id="pp">Pause</button></div><div class="spx" id="spx"><button type="button" data-m="1" aria-pressed="true">1x</button><button type="button" data-m="1.5" aria-pressed="false">1.5x</button><button type="button" data-m="2" aria-pressed="false">2x</button><button type="button" data-m="3" aria-pressed="false">3x</button></div></div></section>
+<section class="card"><h2>Work Insights</h2><div class="tw"><table><thead><tr><th rowspan="2"></th><th class="sep doj">Date of Joining</th><th class="sep" colspan="2">Total Days of</th><th class="sep" colspan="2">Longest Without Uploads Time</th><th class="sep" colspan="2">Most Uploaded On</th></tr><tr><th class="sep"></th><th class="sep">Uploads</th><th>Joining</th><th class="sep">Gap</th><th>Days</th><th class="sep">Date</th><th>Files</th></tr></thead><tbody id="wbody"></tbody></table></div></section>
+</div>
+<script>
+const DATA=[{"quarter":"Q3","person":"Abhishek","date":"2026-07-22","files":5},{"quarter":"Q3","person":"Abhishek","date":"2026-07-23","files":8},{"quarter":"Q3","person":"Abhishek","date":"2026-07-25","files":4},{"quarter":"Q3","person":"Abhishek","date":"2026-07-27","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-07-28","files":4},{"quarter":"Q3","person":"Abhishek","date":"2026-07-29","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-07-30","files":17},{"quarter":"Q3","person":"Abhishek","date":"2026-07-31","files":11},{"quarter":"Q3","person":"Abhishek","date":"2026-08-01","files":4},{"quarter":"Q3","person":"Abhishek","date":"2026-08-04","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-08-05","files":7},{"quarter":"Q3","person":"Abhishek","date":"2026-08-06","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-08-07","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-08-09","files":1},{"quarter":"Q3","person":"Abhishek","date":"2026-08-10","files":3},{"quarter":"Q3","person":"Abhishek","date":"2026-08-11","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-08-12","files":3},{"quarter":"Q3","person":"Abhishek","date":"2026-08-13","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-08-18","files":3},{"quarter":"Q3","person":"Abhishek","date":"2026-08-21","files":14},{"quarter":"Q3","person":"Abhishek","date":"2026-08-22","files":2},{"quarter":"Q3","person":"Abhishek","date":"2026-08-23","files":7},{"quarter":"Q3","person":"Abhishek","date":"2026-08-26","files":2},{"quarter":"Q3","person":"Abhishek","date":"2026-09-02","files":8},{"quarter":"Q3","person":"Abhishek","date":"2026-09-08","files":1},{"quarter":"Q3","person":"Abhishek","date":"2026-09-12","files":4},{"quarter":"Q3","person":"Abhishek","date":"2026-09-14","files":8},{"quarter":"Q3","person":"Abhishek","date":"2026-09-15","files":1},{"quarter":"Q3","person":"Abhishek","date":"2026-09-16","files":3},{"quarter":"Q3","person":"Abhishek","date":"2026-09-22","files":6},{"quarter":"Q3","person":"Abhishek","date":"2026-09-23","files":15},{"quarter":"Q3","person":"Abhishek","date":"2026-09-24","files":11},{"quarter":"Q3","person":"Abhishek","date":"2026-09-25","files":2},{"quarter":"Q3","person":"Abhishek","date":"2026-09-28","files":5},{"quarter":"Q3","person":"Abhishek","date":"2026-09-29","files":12},{"quarter":"Q3","person":"Abhishek","date":"2026-09-30","files":4},{"quarter":"Q3","person":"Abhishek","date":"2026-10-01","files":12},{"quarter":"Q3","person":"Abhishek","date":"2026-10-02","files":1},{"quarter":"Q3","person":"Abhishek","date":"2026-10-05","files":3},{"quarter":"Q3","person":"Abhishek","date":"2026-10-06","files":1},{"quarter":"Q3","person":"Abhishek","date":"2026-10-07","files":3},{"quarter":"Q3","person":"Abhishek","date":"2026-10-08","files":5},{"quarter":"Q3","person":"Abhishek","date":"2026-10-09","files":33},{"quarter":"Q3","person":"Abhishek","date":"2026-10-11","files":67},{"quarter":"Q3","person":"Abhishek","date":"2026-10-14","files":3},{"quarter":"Q3","person":"Adityaa","date":"2026-07-22","files":4},{"quarter":"Q3","person":"Adityaa","date":"2026-07-23","files":3},{"quarter":"Q3","person":"Adityaa","date":"2026-07-24","files":3},{"quarter":"Q3","person":"Adityaa","date":"2026-07-27","files":5},{"quarter":"Q3","person":"Adityaa","date":"2026-07-29","files":2},{"quarter":"Q3","person":"Adityaa","date":"2026-07-30","files":4},{"quarter":"Q3","person":"Adityaa","date":"2026-07-31","files":4},{"quarter":"Q3","person":"Adityaa","date":"2026-08-03","files":3},{"quarter":"Q3","person":"Adityaa","date":"2026-08-04","files":4},{"quarter":"Q3","person":"Adityaa","date":"2026-08-05","files":6},{"quarter":"Q3","person":"Adityaa","date":"2026-08-06","files":3},{"quarter":"Q3","person":"Adityaa","date":"2026-08-07","files":3},{"quarter":"Q3","person":"Adityaa","date":"2026-08-10","files":1},{"quarter":"Q3","person":"Adityaa","date":"2026-08-11","files":24},{"quarter":"Q3","person":"Adityaa","date":"2026-08-12","files":7},{"quarter":"Q3","person":"Adityaa","date":"2026-08-14","files":10},{"quarter":"Q3","person":"Adityaa","date":"2026-08-18","files":8},{"quarter":"Q3","person":"Adityaa","date":"2026-08-21","files":24},{"quarter":"Q3","person":"Adityaa","date":"2026-08-22","files":5},{"quarter":"Q3","person":"Adityaa","date":"2026-08-25","files":1},{"quarter":"Q3","person":"Adityaa","date":"2026-09-01","files":2},{"quarter":"Q3","person":"Adityaa","date":"2026-09-02","files":6},{"quarter":"Q3","person":"Adityaa","date":"2026-09-03","files":7},{"quarter":"Q3","person":"Adityaa","date":"2026-09-11","files":1},{"quarter":"Q3","person":"Adityaa","date":"2026-09-12","files":1},{"quarter":"Q3","person":"Adityaa","date":"2026-09-16","files":5},{"quarter":"Q3","person":"Adityaa","date":"2026-09-17","files":1},{"quarter":"Q3","person":"Adityaa","date":"2026-09-22","files":4},{"quarter":"Q3","person":"Adityaa","date":"2026-09-24","files":4},{"quarter":"Q3","person":"Adityaa","date":"2026-09-25","files":1},{"quarter":"Q3","person":"Adityaa","date":"2026-09-28","files":6},{"quarter":"Q3","person":"Adityaa","date":"2026-09-29","files":6},{"quarter":"Q3","person":"Adityaa","date":"2026-09-30","files":15},{"quarter":"Q3","person":"Adityaa","date":"2026-10-06","files":26},{"quarter":"Q3","person":"Adityaa","date":"2026-10-07","files":3},{"quarter":"Q3","person":"Adityaa","date":"2026-10-08","files":1},{"quarter":"Q3","person":"Adityaa","date":"2026-10-14","files":3},{"quarter":"Q3","person":"Kartikay","date":"2026-08-05","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-08-11","files":5},{"quarter":"Q3","person":"Kartikay","date":"2026-08-12","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-08-13","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-08-14","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-08-20","files":2},{"quarter":"Q3","person":"Kartikay","date":"2026-08-21","files":2},{"quarter":"Q3","person":"Kartikay","date":"2026-08-22","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-08-24","files":3},{"quarter":"Q3","person":"Kartikay","date":"2026-08-25","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-09-03","files":4},{"quarter":"Q3","person":"Kartikay","date":"2026-09-22","files":3},{"quarter":"Q3","person":"Kartikay","date":"2026-09-25","files":5},{"quarter":"Q3","person":"Kartikay","date":"2026-09-28","files":2},{"quarter":"Q3","person":"Kartikay","date":"2026-09-29","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-09-30","files":6},{"quarter":"Q3","person":"Kartikay","date":"2026-10-01","files":3},{"quarter":"Q3","person":"Kartikay","date":"2026-10-05","files":3},{"quarter":"Q3","person":"Kartikay","date":"2026-10-08","files":4},{"quarter":"Q3","person":"Kartikay","date":"2026-10-09","files":2},{"quarter":"Q3","person":"Kartikay","date":"2026-10-12","files":1},{"quarter":"Q3","person":"Kartikay","date":"2026-10-13","files":6},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-03","files":2},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-04","files":1},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-05","files":4},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-06","files":3},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-07","files":3},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-13","files":3},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-20","files":2},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-21","files":1},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-23","files":1},{"quarter":"Q3","person":"Kartikeya","date":"2026-08-25","files":5},{"quarter":"Q3","person":"Kartikeya","date":"2026-09-01","files":1},{"quarter":"Q3","person":"Kartikeya","date":"2026-09-02","files":1},{"quarter":"Q3","person":"Kartikeya","date":"2026-09-03","files":2},{"quarter":"Q3","person":"Kartikeya","date":"2026-09-23","files":1},{"quarter":"Q3","person":"Kartikeya","date":"2026-09-28","files":2},{"quarter":"Q3","person":"Kartikeya","date":"2026-09-30","files":2},{"quarter":"Q3","person":"Kartikeya","date":"2026-10-01","files":3},{"quarter":"Q3","person":"Kartikeya","date":"2026-10-05","files":15},{"quarter":"Q3","person":"Kartikeya","date":"2026-10-06","files":6},{"quarter":"Q3","person":"Kartikeya","date":"2026-10-13","files":13},{"quarter":"Q3","person":"Nikita","date":"2026-07-23","files":2},{"quarter":"Q3","person":"Nikita","date":"2026-07-27","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-07-29","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-08-01","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-08-02","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-08-05","files":2},{"quarter":"Q3","person":"Nikita","date":"2026-08-06","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-08-09","files":3},{"quarter":"Q3","person":"Nikita","date":"2026-08-10","files":3},{"quarter":"Q3","person":"Nikita","date":"2026-08-11","files":29},{"quarter":"Q3","person":"Nikita","date":"2026-08-12","files":2},{"quarter":"Q3","person":"Nikita","date":"2026-08-13","files":7},{"quarter":"Q3","person":"Nikita","date":"2026-08-14","files":5},{"quarter":"Q3","person":"Nikita","date":"2026-08-18","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-08-19","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-08-20","files":2},{"quarter":"Q3","person":"Nikita","date":"2026-08-21","files":2},{"quarter":"Q3","person":"Nikita","date":"2026-08-22","files":9},{"quarter":"Q3","person":"Nikita","date":"2026-08-24","files":6},{"quarter":"Q3","person":"Nikita","date":"2026-08-26","files":9},{"quarter":"Q3","person":"Nikita","date":"2026-09-01","files":2},{"quarter":"Q3","person":"Nikita","date":"2026-09-02","files":7},{"quarter":"Q3","person":"Nikita","date":"2026-09-03","files":6},{"quarter":"Q3","person":"Nikita","date":"2026-09-11","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-09-14","files":3},{"quarter":"Q3","person":"Nikita","date":"2026-09-15","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-09-16","files":7},{"quarter":"Q3","person":"Nikita","date":"2026-09-21","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-09-22","files":3},{"quarter":"Q3","person":"Nikita","date":"2026-09-23","files":5},{"quarter":"Q3","person":"Nikita","date":"2026-09-24","files":2},{"quarter":"Q3","person":"Nikita","date":"2026-09-25","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-09-28","files":3},{"quarter":"Q3","person":"Nikita","date":"2026-09-29","files":4},{"quarter":"Q3","person":"Nikita","date":"2026-09-30","files":4},{"quarter":"Q3","person":"Nikita","date":"2026-10-01","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-10-05","files":1},{"quarter":"Q3","person":"Nikita","date":"2026-10-06","files":6},{"quarter":"Q3","person":"Nikita","date":"2026-10-11","files":4},{"quarter":"Q3","person":"Nikita","date":"2026-10-12","files":8},{"quarter":"Q3","person":"Nikita","date":"2026-10-13","files":1},{"quarter":"Q3","person":"Piyush","date":"2026-08-04","files":6},{"quarter":"Q3","person":"Piyush","date":"2026-08-05","files":2},{"quarter":"Q3","person":"Piyush","date":"2026-08-06","files":3},{"quarter":"Q3","person":"Piyush","date":"2026-08-07","files":2},{"quarter":"Q3","person":"Piyush","date":"2026-08-11","files":6},{"quarter":"Q3","person":"Piyush","date":"2026-08-21","files":1},{"quarter":"Q3","person":"Piyush","date":"2026-08-22","files":2},{"quarter":"Q3","person":"Piyush","date":"2026-08-24","files":3},{"quarter":"Q3","person":"Piyush","date":"2026-08-25","files":4},{"quarter":"Q3","person":"Piyush","date":"2026-09-02","files":3},{"quarter":"Q3","person":"Piyush","date":"2026-09-24","files":4},{"quarter":"Q3","person":"Piyush","date":"2026-09-25","files":3},{"quarter":"Q3","person":"Piyush","date":"2026-09-28","files":3},{"quarter":"Q3","person":"Piyush","date":"2026-10-01","files":8},{"quarter":"Q3","person":"Piyush","date":"2026-10-06","files":12},{"quarter":"Q3","person":"Piyush","date":"2026-10-07","files":5},{"quarter":"Q3","person":"Piyush","date":"2026-10-08","files":2},{"quarter":"Q3","person":"Piyush","date":"2026-10-09","files":3},{"quarter":"Q3","person":"Piyush","date":"2026-10-11","files":107},{"quarter":"Q3","person":"Piyush","date":"2026-10-13","files":7},{"quarter":"Q3","person":"Piyush","date":"2026-10-14","files":1}];
+const PAL=["#d97757","#4f8fbf","#6a9f58","#b9893c","#8a6fb5","#c25b7d","#4aa3a2","#8c8b87"];
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const toD=s=>new Date(s+"T00:00:00Z");
+const fmtD=s=>{const d=toD(s);return d.getUTCDate()+" "+MON[d.getUTCMonth()]};
+const iso=d=>d.toISOString().slice(0,10);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const svgn=(t,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const $=id=>document.getElementById(id);
+
+const allTotals=new Map();
+for(const r of DATA)allTotals.set(r.person,(allTotals.get(r.person)||0)+r.files);
+const ORDER=[...allTotals.keys()].sort((a,b)=>allTotals.get(b)-allTotals.get(a));
+const colOf=p=>PAL[ORDER.indexOf(p)%PAL.length];
+const firstOf=new Map();for(const r of DATA)if(!firstOf.has(r.person)||r.date<firstOf.get(r.person))firstOf.set(r.person,r.date);
+let progList=[],progDays=[],progIdx=0,progTimer=null;
+let progEl=null,progKey="",progShown=-1,progCells=[];
+const pdate=$("pdate"),pdText=$("pdtext");
+function drawProgress(){
+ const cur=progDays[progIdx].date;
+ const box=$("pbox");
+ const raw=Math.max(...progList.map(p=>allTotals.get(p.person)),1);
+ const unit=Math.pow(10,Math.floor(Math.log10(raw)));
+ const mx=Math.ceil(raw/unit)*unit;
+ const key=progList.map(p=>p.person).join(",")+"|"+mx;
+ if(!progEl||key!==progKey||progIdx<progShown||!box.contains(progEl)){
+  progKey=key;progShown=-1;
+  progEl=el("div","prog");
+  for(let t=0;t<=mx;t+=unit){const g=el("div","pgrid");g.style.bottom=(t/mx*300+30)+"px";const lb=el("div","plab",String(t));lb.style.bottom=(t/mx*300+22)+"px";progEl.append(g,lb)}
+  progCells=progList.map(p=>{const col=el("div","pcol");progEl.append(col);return {person:p.person,col:col,val:null,bar:null}});
+  box.replaceChildren(progEl);
+ }
+ progShown=progIdx;
+ progCells.forEach(c=>{
+  if(firstOf.get(c.person)>cur)return;
+  const cum=progDays.slice(0,progIdx+1).reduce((a,d)=>a+(per.get(c.person+"|"+d.date)||0),0);
+  if(!c.bar){
+   c.val=el("div","pval");c.bar=el("div","pbar");c.bar.style.background=colOf(c.person);
+   c.col.append(c.val,c.bar,el("div","pname",c.person));
+   c.col.classList.add("join");
+   void c.bar.offsetHeight}
+  if(c.val.textContent!==String(cum)){c.val.textContent=cum;c.val.classList.remove("pop");void c.val.offsetWidth;c.val.classList.add("pop")}
+  c.bar.style.height=(cum/mx*300)+"px";c.col.classList.toggle("idle",!per.get(c.person+"|"+cur))});
+ const dm=fmtD(cur).replace(/^(\d) /,"0$1 ").split(" ");const parts=[dm[0],dm[1]];
+ const old=pdate.dataset.parts?pdate.dataset.parts.split("|"):[];
+ pdText.replaceChildren();
+ const dt=el("span","pd-dt");
+ parts.forEach((t,i)=>{dt.append(el("span",old[i]!==t?"dchg":null,t));if(i<parts.length-1)dt.append(" ")});
+ pdText.append(dt);
+ pdate.dataset.parts=parts.join("|");pdate.classList.toggle("done",progIdx===0||progIdx>=progDays.length-1);
+ if(!box.contains(progEl))box.append(progEl);if(!box.contains(pdate))box.append(pdate);if(!box.contains(spxRow))box.append(spxRow)}
+let progSpeed=0.5;
+const spxRow=$("spx");
+function syncSpx(){[...spxRow.children].forEach(c=>c.setAttribute("aria-pressed",String(0.5*+c.dataset.m===progSpeed)))}
+spxRow.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;progSpeed=0.5*+b.dataset.m;syncSpx();if(progTimer)progRun()});
+const ICONS={pause:"M6 19h4V5H6v14zm8-14v14h4V5h-4z",play:"M8 5v14l11-7z",replay:"M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"};
+function btnIcon(btn,key,label){btn.replaceChildren();btn.setAttribute("aria-label",label);btn.title=label;const ic=svgn("svg",{viewBox:"0 0 24 24",width:18,height:18,"aria-hidden":"true",fill:"currentColor"});ic.append(svgn("path",{d:ICONS[key]}));btn.append(ic)}
+function syncPP(){progTimer?btnIcon($("pp"),"pause","Pause"):btnIcon($("pp"),"play","Play");$("pp").setAttribute("aria-pressed",String(!progTimer))}
+function progRun(){
+ clearInterval(progTimer);
+ progTimer=setInterval(()=>{if(progIdx>=progDays.length-1){clearInterval(progTimer);progTimer=null;syncPP();return}progIdx++;drawProgress()},1000/progSpeed);syncPP()}
+function startProgress(){progIdx=0;progRun();render()}
+const allDates=DATA.map(r=>r.date).sort();
+const per=new Map(DATA.map(r=>[r.person+"|"+r.date,r.files]));
+const selected=new Set(ORDER);
+let view="calendar";
+const NOTES={calendar:"Each day is split by person. The number inside a tile is the files uploaded that day.",lines:"Each line is one person. Point at a day for the breakdown.",columns:"Each column is one day, split by person. Point at a column for the breakdown."};
+let calIdx=null;
+let cardSel=null;
+let shareView="pie";
+
+function niceScale(m){for(const st of [1,2,5,10,20,25,50,100]){if(Math.ceil(m/st)<=7)return {st:st,max:Math.ceil(m/st)*st}}return {st:100,max:Math.ceil(m/100)*100}}
+
+const ctip=el("div","ctip");document.body.append(ctip);
+const FULLWD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function placeTip(ev){const pad=14,w=ctip.offsetWidth,h=ctip.offsetHeight;let x=ev.clientX+pad,y=ev.clientY+pad;if(x+w>innerWidth-8)x=ev.clientX-w-pad;if(y+h>innerHeight-8)y=ev.clientY-h-pad;ctip.style.left=Math.max(8,x)+"px";ctip.style.top=Math.max(8,y)+"px"}
+let ctipOwner=null,ctipBy=null;
+function hideCtip(){ctip.style.display="none";ctipOwner=null;ctipBy=null}
+document.addEventListener("keyup",e=>{if(e.key==="Shift"&&ctipBy==="shift")hideCtip()});
+function calTip(node,info){
+ if(!info.rows.length)return;
+ const open=(ev,by)=>{
+  ctip.replaceChildren();
+  const list=el("div","ctip-l");
+  info.rows.forEach(([name,v])=>{const r=el("div","ctip-r");r.append(document.createTextNode(name+" "),el("span","ctip-c",v));list.append(r)});
+  ctip.append(list);
+  ctip.style.display="block";ctipOwner=node;ctipBy=by;placeTip(ev)};
+ node.addEventListener("click",ev=>open(ev,"click"));
+ node.addEventListener("mouseenter",ev=>{if(ev.shiftKey)open(ev,"shift")});
+ node.addEventListener("mousemove",ev=>{if(ctipOwner===node)placeTip(ev);else if(ev.shiftKey)open(ev,"shift")});
+ node.addEventListener("mouseleave",()=>{if(ctipOwner===node)hideCtip()})}
+
+function render(){
+ const keepY=window.scrollY;
+ renderBody();
+ window.scrollTo(0,keepY);
+}
+
+function renderBody(){
+ hideCtip();
+ $("heat").style.display=view==="calendar"?"":"none";
+ $("daily").style.display=view==="calendar"?"none":"";
+ $("dnote").textContent=NOTES[view];$("dnote").hidden=!NOTES[view];
+ const rows=DATA.filter(r=>selected.has(r.person));
+ const pm=new Map();
+ for(const r of rows){const p=pm.get(r.person)||{person:r.person,files:0,activeDays:0,peakDay:"",peakFiles:0};p.files+=r.files;p.activeDays++;if(r.files>p.peakFiles){p.peakFiles=r.files;p.peakDay=r.date}pm.set(r.person,p)}
+ const people=[...pm.values()].sort((a,b)=>b.files-a.files);
+ const total=people.reduce((a,p)=>a+p.files,0);
+ people.forEach(p=>{p.share=p.files/total;p.per=p.files/p.activeDays});
+ const days=[];
+ for(let d=toD(allDates[0]);d<=toD(allDates[allDates.length-1]);d=new Date(d.getTime()+864e5)){const k=iso(d);let t=0;for(const p of people)t+=per.get(p.person+"|"+k)||0;days.push({date:k,total:t})}
+
+ const tiles=$("tiles");tiles.replaceChildren();
+ const bars=$("bars");bars.replaceChildren();
+ const lg=$("legend");lg.replaceChildren();
+ const heat=$("heat");heat.replaceChildren();
+ const box=$("daily");box.replaceChildren();
+ if(!people.length)return
+
+ const peak=days.reduce((a,b)=>b.total>a.total?b:a);
+ const active=days.filter(d=>d.total>0).length;
+ const top=people[0];
+
+ [["Files uploaded",total,"by "+people.length+(people.length===1?" person":" people")],["Busiest day",fmtD(peak.date),peak.total+" files in one day"],["Active days",active,"of "+days.length+" days since "+fmtD(days[0].date)],["Average on an active day",(total/active).toFixed(1),"files per day with uploads"]].forEach(([k,v,s])=>{const t=el("div","tile");t.append(el("div","k",k),el("div","v",v),el("div","s",s));tiles.append(t)});
+
+ if(shareView==="pie"){
+  const wrapP=el("div","piewrap");
+  const SW=700,SH=420,R=115,CX=SW/2,CY=SH/2;
+  const ps=svgn("svg",{width:SW,height:SH,viewBox:"0 0 "+SW+" "+SH,role:"img","aria-label":"Pie chart of each person's share of files uploaded"});
+  ps.style.maxWidth="100%";
+  const pg=ps;
+  const ink="var(--fg)";
+  const GAP=48;
+  const drawLabels=items=>{
+   const L=items.map(([p,am])=>({p:p,c:Math.cos(am),s:Math.sin(am)}));
+   L.forEach(l=>{l.right=l.c>=0;l.x=CX+(l.right?1:-1)*(R+70);l.y=CY+(R+22)*l.s});
+   [true,false].forEach(side=>{
+    const g=L.filter(l=>l.right===side).sort((a,b)=>a.y-b.y);
+    let prev=20-GAP;g.forEach(l=>{if(l.y<prev+GAP)l.y=prev+GAP;prev=l.y});
+    let nxt=SH-30+GAP;for(let i=g.length-1;i>=0;i--){if(g[i].y>nxt-GAP)g[i].y=nxt-GAP;nxt=g[i].y}
+   });
+   L.forEach(l=>{
+    ps.append(svgn("polyline",{points:[CX+R*l.c,CY+R*l.s,CX+(R+12)*l.c,CY+(R+12)*l.s,l.x,l.y-5].join(" "),fill:"none",stroke:ink,"stroke-width":1.2}));
+    const tx=svgn("text",{x:l.x+(l.right?6:-6),y:l.y,"text-anchor":l.right?"start":"end",fill:ink,"font-size":16});
+    const l1=svgn("tspan",{x:l.x+(l.right?6:-6),dy:"0.1em"});l1.textContent=l.p.person;
+    const l2=svgn("tspan",{x:l.x+(l.right?6:-6),dy:"1.25em",fill:"var(--mut)","font-size":13});l2.textContent=l.p.files+" files \u00b7 "+(l.p.share*100).toFixed(1)+"%";
+    tx.append(l1,l2);ps.append(tx)})};
+  if(people.length===1){const c=svgn("circle",{cx:CX,cy:CY,r:R,fill:colOf(people[0].person),stroke:"#1f1e1d","stroke-width":1.5});pg.append(c);drawLabels([[people[0],-Math.PI/4]])}
+  else{let a0=-Math.PI/2;const slices=[];people.forEach(p=>{const a1=a0+p.share*2*Math.PI;const lg2=a1-a0>Math.PI?1:0;const d="M"+CX+","+CY+" L"+(CX+R*Math.cos(a0))+","+(CY+R*Math.sin(a0))+" A"+R+","+R+" 0 "+lg2+" 1 "+(CX+R*Math.cos(a1))+","+(CY+R*Math.sin(a1))+" Z";const sl=svgn("path",{d:d,fill:colOf(p.person),stroke:"#1f1e1d","stroke-width":1.5,"stroke-linejoin":"round"});pg.append(sl);slices.push([p,(a0+a1)/2]);a0=a1});drawLabels(slices)}
+  wrapP.append(ps);bars.append(wrapP);
+ } else people.forEach(p=>{const r=el("div","brow");const tr=el("div");const b=el("div","bar");b.style.width=(p.files/top.files*100)+"%";b.style.background=colOf(p.person);tr.append(b);const v=el("div","bval");v.append(el("span",null,p.files),el("span","pct",(p.share*100).toFixed(1)+"%"));r.append(el("div","bname",p.person),tr,v);bars.append(r)});
+
+ const cPeople=cardSel?people.filter(p=>cardSel.has(p.person)):people;
+ const usePeople=cPeople.length?cPeople:people;
+ const lgAll=el("button","chip","All");lgAll.type="button";lgAll.dataset.p="*";lgAll.setAttribute("aria-pressed",String(!cardSel));
+ lgAll.addEventListener("click",()=>{cardSel=null;render()});
+ lg.append(lgAll);
+ people.forEach(p=>{const b=el("button","chip");b.type="button";b.dataset.p=p.person;b.style.setProperty("--c",colOf(p.person));
+  const w=el("span","sw");w.style.background=colOf(p.person);w.style.margin="0";b.append(w,document.createTextNode(p.person));
+  b.setAttribute("aria-pressed",String(!!cardSel&&cardSel.has(p.person)));
+  b.addEventListener("click",ev=>{if(ev.shiftKey){cardSel=cardSel&&cardSel.size===1&&cardSel.has(p.person)?null:new Set([p.person]);render();return}const s=new Set(cardSel||[]);if(s.has(p.person))s.delete(p.person);else s.add(p.person);cardSel=s.size?s:null;render()});
+  lg.append(b)});
+ const cDays=days.map(d=>({date:d.date,total:usePeople.reduce((a,p)=>a+(per.get(p.person+"|"+d.date)||0),0)}));
+ const cRows=rows.filter(r=>usePeople.some(p=>p.person===r.person));
+
+ progList=[...people].sort((a,b)=>firstOf.get(a.person).localeCompare(firstOf.get(b.person)));progDays=days;{const people=usePeople,days=cDays,rows=cRows;
+ const mg={t:12,r:16,b:30,l:36},W=Math.max(260,box.clientWidth,days.length*34+mg.l+mg.r),H=400,iw=W-mg.l-mg.r,ih=H-mg.t-mg.b;
+ const lineMode=view==="lines";
+ const sc=niceScale(lineMode?Math.max(...rows.map(r=>r.files),1):Math.max(...days.map(d=>d.total),1)),mx=sc.max;
+ const step=iw/days.length,bw=step*0.88;
+ const y=v=>ih-v/mx*ih;
+ const svg=svgn("svg",{width:W,height:H,role:"img","aria-label":"Stacked columns of files uploaded per day, split by person"});
+ const g=svgn("g",{transform:"translate("+mg.l+","+mg.t+")"});svg.append(g);
+ const ya=svgn("svg",{width:mg.l,height:H,"aria-hidden":"true"});
+ const yg=svgn("g",{transform:"translate(0,"+mg.t+")"});ya.append(yg);
+ ya.style.cssText="position:sticky;left:0;z-index:2;flex:none;background:var(--panel)";
+ svg.style.cssText="flex:none;margin-left:-"+mg.l+"px";
+ for(let t=0;t<=mx;t+=sc.st){g.append(svgn("line",{x1:0,x2:iw,y1:y(t),y2:y(t),stroke:"var(--grid)"}));const tx=svgn("text",{class:"tick",x:mg.l-6,y:y(t),dy:"0.32em","text-anchor":"end"});tx.textContent=t;yg.append(tx)}
+ const lab=Math.max(1,Math.ceil(56/step));
+ const tip=el("div","tip");const inner=el("div");inner.style.position="relative";inner.style.width=W+"px";inner.style.display="flex";
+ days.forEach((d,i)=>{
+  const x=i*step+(step-bw)/2;
+  if(i%lab===0){const cx=x+bw/2,an=cx<28?"start":cx>iw-28?"end":"middle";const tx=svgn("text",{class:"tick",x:an==="start"?Math.max(0,x):an==="end"?Math.min(iw,x+bw):cx,y:ih+20,"text-anchor":an});tx.textContent=fmtD(d.date);g.append(tx)}
+  let acc=0;
+  if(!lineMode)people.forEach(p=>{const v=per.get(p.person+"|"+d.date)||0;if(!v)return;g.append(svgn("rect",{x:x,width:bw,y:y(acc+v),height:y(acc)-y(acc+v),fill:colOf(p.person),stroke:"var(--panel)","stroke-width":1}));acc+=v});
+  const hit=svgn("rect",{x:i*step,width:step,y:0,height:ih,fill:"transparent"});
+  hit.addEventListener("mousemove",ev=>{
+   const rowsT=people.map(p=>[p.person,per.get(p.person+"|"+d.date)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+   if(!rowsT.length){tip.style.display="none";return}
+   tip.replaceChildren();rowsT.forEach(([n,v])=>{const r=el("div");r.append(document.createTextNode(n+" "),el("b",null,v));tip.append(r)});
+   tip.style.display="block";
+   const r=inner.getBoundingClientRect();
+   tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,ev.clientX-r.left+12))+"px";
+   tip.style.top=Math.max(0,ev.clientY-r.top-tip.offsetHeight-8)+"px"});
+  hit.addEventListener("mouseleave",()=>{tip.style.display="none"});
+  g.append(hit)});
+ if(lineMode)people.forEach(p=>{
+  const pts=days.map((d,i)=>[i*step+step/2,y(per.get(p.person+"|"+d.date)||0)]);
+  g.append(svgn("polyline",{points:pts.map(q=>q.join(",")).join(" "),fill:"none",stroke:colOf(p.person),"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round","pointer-events":"none"}));
+  days.forEach((d,i)=>{if(per.get(p.person+"|"+d.date))g.append(svgn("circle",{cx:pts[i][0],cy:pts[i][1],r:3,fill:colOf(p.person),stroke:"var(--panel)","stroke-width":1,"pointer-events":"none"}))})});
+ inner.append(ya,svg,tip);box.append(inner);
+ }
+
+ const rangeStart=toD(allDates[0]),rangeEnd=toD(allDates[allDates.length-1]);
+ const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+ const FULLMON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+ const monthList=[];
+ for(let m=new Date(Date.UTC(rangeStart.getUTCFullYear(),rangeStart.getUTCMonth(),1));m<=rangeEnd;m=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1))){
+  const yr=m.getUTCFullYear(),mo=m.getUTCMonth();
+  const dim=new Date(Date.UTC(yr,mo+1,0)).getUTCDate();
+  monthList.push({yr:yr,mo:mo,startDay:1,endDay:dim})}
+ if(calIdx===null||calIdx>=monthList.length)calIdx=0;
+ const cm=monthList[calIdx];
+ const mcard=el("div","cal");
+ const nav=el("div","cal-nav");
+ const navBtns=el("div","cal-navbtns");
+ navBtns.append(el("span","cal-year",String(cm.yr)),el("span","cal-dot","\u2022"));
+ monthList.forEach((mm,i)=>{const mb=el("button","chip",MON[mm.mo]);mb.type="button";mb.setAttribute("aria-pressed",String(i===calIdx));mb.addEventListener("click",()=>{calIdx=i;render()});navBtns.append(mb)});
+ nav.append(navBtns);
+ mcard.append(nav);
+ const grid=el("div","cal-grid");
+ ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach((w,i)=>grid.append(el("div",i>=5?"cal-wd wk":"cal-wd",w)));
+ const lead=(new Date(Date.UTC(cm.yr,cm.mo,cm.startDay)).getUTCDay()+6)%7;
+ for(let i=0;i<lead;i++)grid.append(el("div"));
+ for(let d=cm.startDay;d<=cm.endDay;d++){
+  const dt=new Date(Date.UTC(cm.yr,cm.mo,d)),key=iso(dt),wd=dt.getUTCDay();
+  const wrapD=el("div","cal-cd");
+  const cell=el("div","cal-day"+(wd===0||wd===6?" we":""));
+  const contrib=usePeople.map(p=>[p,per.get(p.person+"|"+key)||0]).filter(x=>x[1]>0);
+  const tot=contrib.reduce((a,x)=>a+x[1],0);
+  if(tot){
+   const bands=el("div","cal-bands");
+   contrib.forEach(([p,v])=>{const bd=el("div","cal-band");bd.style.flex=String(v);bd.style.background=colOf(p.person);bands.append(bd)});
+   cell.append(bands);
+   calTip(wrapD,{head:FULLWD[wd]+", "+fmtD(key),total:tot,rows:contrib.slice().sort((a,b)=>b[1]-a[1]).map(x=>[x[0].person,x[1],colOf(x[0].person)]),note:""});
+   cell.append(el("span","cal-tot",tot));
+  }else{wrapD.classList.add("empty");cell.classList.add("empty");const outside=key<allDates[0]||key>allDates[allDates.length-1];if(outside)wrapD.classList.add("out");calTip(wrapD,{head:FULLWD[wd]+", "+fmtD(key),total:0,rows:[],note:outside?"Outside the data range":"No uploads"})}
+  wrapD.append(el("div","cal-num",d),cell);
+  grid.append(wrapD)}
+ for(let n=lead+(cm.endDay-cm.startDay+1);n<42;n++){const ph=el("div","cal-cd ph");ph.append(el("div","cal-num","\u00a0"),el("div","cal-day"));grid.append(ph)}
+ mcard.append(grid);
+ heat.append(mcard);
+
+
+ const DAY=864e5,endD=toD(allDates[allDates.length-1]);
+ const isWk=d=>{const w=d.getUTCDay();return w!==0&&w!==6};
+ const wdCount=(a,b)=>{let n=0;for(let d=new Date(a.getTime());d<=b;d=new Date(d.getTime()+DAY))if(isWk(d))n++;return n};
+ const monday=d=>new Date(d.getTime()-((d.getUTCDay()+6)%7)*DAY);
+ const wk0=monday(toD(allDates[0])),nWeeks=Math.round((monday(endD)-wk0)/(7*DAY))+1;
+ const em=new Map();
+ for(const r of DATA){const e=em.get(r.person)||{person:r.person,files:0,activeDays:0,peakDay:"",peakFiles:0};e.files+=r.files;e.activeDays++;if(r.files>e.peakFiles){e.peakFiles=r.files;e.peakDay=r.date}em.set(r.person,e)}
+ const everyone=[...em.values()];everyone.forEach(e=>{e.per=e.files/e.activeDays});
+ const stats=everyone.map(p=>{
+  const ds=DATA.filter(r=>r.person===p.person).map(r=>r.date).sort();
+  const first=toD(ds[0]),last=toD(ds[ds.length-1]);
+  const working=wdCount(first,endD),activeWk=ds.filter(s=>isWk(toD(s))).length;
+  const cons=Math.min(1,activeWk/working);
+  const top3=ds.map(s=>per.get(p.person+"|"+s)).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0)/p.files;
+  let gap={n:0,from:null,to:null};
+  for(let i=1;i<=ds.length;i++){
+   const a=toD(ds[i-1]),b=i<ds.length?toD(ds[i]):new Date(endD.getTime()+DAY);
+   const from=new Date(a.getTime()+DAY),to=new Date(b.getTime()-DAY);
+   const n=from<=to?wdCount(from,to):0;
+   if(n>gap.n)gap={n:n,from:from,to:to,open:i===ds.length}}
+  const idle=wdCount(new Date(last.getTime()+DAY),endD);
+  const weeks=new Array(nWeeks).fill(0);
+  ds.forEach(s=>{weeks[Math.round((monday(toD(s))-wk0)/(7*DAY))]+=per.get(p.person+"|"+s)});
+  return {wkend:ds.filter(s=>!isWk(toD(s))).reduce((a,s)=>a+per.get(p.person+"|"+s),0),peakDay:p.peakDay,peakFiles:p.peakFiles,person:p.person,cons:cons,activeWk:activeWk,working:working,top3:top3,gap:gap,idle:idle,weeks:weeks}});
+ const maxWeek=Math.max(...stats.flatMap(s=>s.weeks),1);
+ const wb=$("wbody");wb.replaceChildren();
+ stats.sort((a,b)=>(b.working-a.working)||(b.activeWk-a.activeWk)).forEach(s=>{
+  const tr=el("tr");
+  const c1=el("td",null,s.person);const cJ=el("td","sep",fmtD(firstOf.get(s.person)).replace(/^(\d) /,"0$1 ")+" "+firstOf.get(s.person).slice(0,4));
+  const c3=el("td","sep",s.activeWk);
+  const c4=el("td",null,s.working);
+  const c5=el("td",null,s.gap.n?String(s.gap.n):"0");
+  const pdD=x=>x.replace(/^(\d) /,"0$1 ");const gapTxt=g=>g.from.getUTCMonth()===g.to.getUTCMonth()&&g.from.getUTCFullYear()===g.to.getUTCFullYear()?String(g.from.getUTCDate()).padStart(2,"0")+"-"+String(g.to.getUTCDate()).padStart(2,"0")+" "+MON[g.to.getUTCMonth()]:pdD(fmtD(iso(g.from)))+" - "+pdD(fmtD(iso(g.to)));const c5b=el("td","sep",s.gap.n?gapTxt(s.gap):"\u2014");
+  const c6=el("td","sep",pdD(fmtD(s.peakDay)));
+  const c6b=el("td");const bz=el("span",null,String(s.peakFiles).padStart(2,"0")+(s.peakFiles===1?" file":" files"));bz.style.color=colOf(s.person);c6b.append(bz);
+  tr.append(c1,cJ,c3,c4,c5b,c5,c6,c6b);wb.append(tr)});
+if(progDays.length){if(progIdx>=progDays.length)progIdx=0;drawProgress()}
+}
+
+const shareViews=$("shareviews");
+shareViews.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;shareView=b.dataset.v;[...shareViews.children].forEach(c=>c.setAttribute("aria-pressed",String(c===b)));render()});
+const views=$("views");
+views.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;view=b.dataset.v;[...views.children].forEach(c=>c.setAttribute("aria-pressed",String(c===b)));render()});
+function progToggle(){if(progTimer){clearInterval(progTimer);progTimer=null;syncPP();return}if(progIdx>=progDays.length-1)progIdx=0;progRun();drawProgress()}
+$("pp").addEventListener("click",progToggle);
+document.addEventListener("keydown",e=>{if(e.key!==" "||e.target.closest("button"))return;e.preventDefault();if(!e.repeat)progToggle()});
+document.addEventListener("keyup",e=>{if(e.key===" "&&!e.target.closest("button"))e.preventDefault()});
+$("rs").addEventListener("click",()=>startProgress());
+btnIcon($("rs"),"replay","Restart");syncPP();
+syncSpx();progIdx=0;render();syncPP();
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,100)});
+</script></body></html>
