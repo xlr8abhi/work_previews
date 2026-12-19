@@ -129,7 +129,7 @@ p{margin:0}
 .tw::-webkit-scrollbar-track{background:transparent}
 .tw::-webkit-scrollbar-thumb{background:var(--sb);border-radius:999px}
 .tw::-webkit-scrollbar-thumb:hover{background:var(--sbh)}
-.tw td:first-child,.tw thead th:first-child{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:1px 0 0 var(--line)}
+.tw td:first-child,.tw thead tr:first-child th:first-child{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:inset -1px 0 0 var(--line)}
 table{border-collapse:collapse;width:auto;margin:0 auto;font-variant-numeric:tabular-nums}
 th,td{text-align:center;padding:10px 22px;border-bottom:1px solid var(--line);white-space:nowrap}
 td:first-child,th.pc{text-align:left}
@@ -163,7 +163,7 @@ h1{font-size:26px}
 table{font-size:14px}
 th,td{padding:9px 10px}
 th{font-size:12px}
-.tw td:first-child,.tw thead th:first-child{padding:9px 8px 9px 4px;font-size:13px;box-shadow:6px 0 8px -4px rgba(0,0,0,.35)}
+.tw td:first-child,.tw thead tr:first-child th:first-child{padding:9px 8px 9px 4px;font-size:13px;box-shadow:inset -1px 0 0 var(--line),6px 0 8px -4px rgba(0,0,0,.35)}
 }
 </style></head><body>
 <div class="q">
@@ -254,6 +254,7 @@ function placeTip(ev){const pad=14,w=ctip.offsetWidth,h=ctip.offsetHeight;let x=
 let ctipOwner=null,ctipBy=null;
 function hideCtip(){ctip.style.display="none";ctipOwner=null;ctipBy=null}
 document.addEventListener("keyup",e=>{if(e.key==="Shift"&&ctipBy==="shift")hideCtip()});
+addEventListener("scroll",()=>{if(ctipOwner)hideCtip()},{capture:true,passive:true});
 function calTip(node,info){
  if(!info.rows.length)return;
  const open=(ev,by)=>{
@@ -262,7 +263,7 @@ function calTip(node,info){
   info.rows.forEach(([name,v])=>{const r=el("div","ctip-r");r.append(document.createTextNode(name+" "),el("span","ctip-c",v));list.append(r)});
   ctip.append(list);
   ctip.style.display="block";ctipOwner=node;ctipBy=by;placeTip(ev)};
- node.addEventListener("click",ev=>open(ev,"click"));
+ node.addEventListener("click",ev=>{if(ctipOwner===node&&ctipBy==="click")hideCtip();else open(ev,"click")});
  node.addEventListener("mouseenter",ev=>{if(ev.shiftKey)open(ev,"shift")});
  node.addEventListener("mousemove",ev=>{if(ctipOwner===node)placeTip(ev);else if(ev.shiftKey)open(ev,"shift")});
  node.addEventListener("mouseleave",()=>{if(ctipOwner===node)hideCtip()})}
@@ -302,15 +303,15 @@ function renderBody(){
 
  if(shareView==="pie"){
   const wrapP=el("div","piewrap");
-  const narrow=innerWidth<640;const SW=narrow?260:700,SH=narrow?260:420,R=narrow?115:115,CX=SW/2,CY=SH/2;
+  const narrow=innerWidth<640;const SW=narrow?400:700,SH=narrow?320:420,R=narrow?75:115,CX=SW/2,CY=SH/2;
   const ps=svgn("svg",{width:SW,height:SH,viewBox:"0 0 "+SW+" "+SH,role:"img","aria-label":"Pie chart of each person's share of files uploaded"});
   ps.style.maxWidth="100%";
   const pg=ps;
   const ink="var(--fg)";
-  const GAP=48;
+  const GAP=narrow?40:48;
   const drawLabels=items=>{
    const L=items.map(([p,am])=>({p:p,c:Math.cos(am),s:Math.sin(am)}));
-   L.forEach(l=>{l.right=l.c>=0;l.x=CX+(l.right?1:-1)*(R+70);l.y=CY+(R+22)*l.s});
+   L.forEach(l=>{l.right=l.c>=0;l.x=CX+(l.right?1:-1)*(R+(narrow?14:70));l.y=CY+(R+22)*l.s});
    [true,false].forEach(side=>{
     const g=L.filter(l=>l.right===side).sort((a,b)=>a.y-b.y);
     let prev=20-GAP;g.forEach(l=>{if(l.y<prev+GAP)l.y=prev+GAP;prev=l.y});
@@ -322,9 +323,9 @@ function renderBody(){
     const l1=svgn("tspan",{x:l.x+(l.right?6:-6),dy:"0.1em"});l1.textContent=l.p.person;
     const l2=svgn("tspan",{x:l.x+(l.right?6:-6),dy:"1.25em",fill:"var(--mut)","font-size":13});l2.textContent=l.p.files+" files \u00b7 "+(l.p.share*100).toFixed(1)+"%";
     tx.append(l1,l2);ps.append(tx)})};
-  if(people.length===1){const c=svgn("circle",{cx:CX,cy:CY,r:R,fill:colOf(people[0].person),stroke:"#1f1e1d","stroke-width":1.5});pg.append(c);if(!narrow)drawLabels([[people[0],-Math.PI/4]])}
-  else{let a0=-Math.PI/2;const slices=[];people.forEach(p=>{const a1=a0+p.share*2*Math.PI;const lg2=a1-a0>Math.PI?1:0;const d="M"+CX+","+CY+" L"+(CX+R*Math.cos(a0))+","+(CY+R*Math.sin(a0))+" A"+R+","+R+" 0 "+lg2+" 1 "+(CX+R*Math.cos(a1))+","+(CY+R*Math.sin(a1))+" Z";const sl=svgn("path",{d:d,fill:colOf(p.person),stroke:"#1f1e1d","stroke-width":1.5,"stroke-linejoin":"round"});pg.append(sl);slices.push([p,(a0+a1)/2]);a0=a1});if(!narrow)drawLabels(slices)}
-  wrapP.append(ps);if(narrow){const pl=el("div","pielist");people.forEach(p=>{const rw=el("div","pierow");const nm=el("div","bname");const sw=el("span","sw");sw.style.background=colOf(p.person);nm.append(sw,document.createTextNode(p.person));const vv=el("div","bval");vv.append(el("span",null,p.files+" files"),el("span","pct",(p.share*100).toFixed(1)+"%"));rw.append(nm,vv);pl.append(rw)});wrapP.append(pl)}bars.append(wrapP);
+  if(people.length===1){const c=svgn("circle",{cx:CX,cy:CY,r:R,fill:colOf(people[0].person),stroke:"#1f1e1d","stroke-width":1.5});pg.append(c);drawLabels([[people[0],-Math.PI/4]])}
+  else{let a0=-Math.PI/2;const slices=[];people.forEach(p=>{const a1=a0+p.share*2*Math.PI;const lg2=a1-a0>Math.PI?1:0;const d="M"+CX+","+CY+" L"+(CX+R*Math.cos(a0))+","+(CY+R*Math.sin(a0))+" A"+R+","+R+" 0 "+lg2+" 1 "+(CX+R*Math.cos(a1))+","+(CY+R*Math.sin(a1))+" Z";const sl=svgn("path",{d:d,fill:colOf(p.person),stroke:"#1f1e1d","stroke-width":1.5,"stroke-linejoin":"round"});pg.append(sl);slices.push([p,(a0+a1)/2]);a0=a1});drawLabels(slices)}
+  wrapP.append(ps);bars.append(wrapP);
  } else people.forEach(p=>{const r=el("div","brow");const tr=el("div");const b=el("div","bar");b.style.width=(p.files/top.files*100)+"%";b.style.background=colOf(p.person);tr.append(b);const v=el("div","bval");v.append(el("span",null,p.files),el("span","pct",(p.share*100).toFixed(1)+"%"));r.append(el("div","bname",p.person),tr,v);bars.append(r)});
 
  const cPeople=cardSel?people.filter(p=>cardSel.has(p.person)):people;
