@@ -150,7 +150,7 @@ h1{font-size:26px}
 .prog{height:340px;padding:0 0 0 34px;gap:2px}
 .pgrid{left:34px;right:0}
 .plab{width:28px;font-size:11px}
-.pcol{flex:1 1 44px;min-width:44px}
+.pcol{flex:0 1 60px;min-width:44px}
 .pname{font-size:10px}
 .pval{font-size:13px}
 .cal-cd.ph{display:none}
@@ -171,7 +171,7 @@ th{font-size:12px}
 <section class="tiles" id="tiles"></section>
 <section class="card"><div class="card-head"><h2>Work Share</h2><span class="dot" aria-hidden="true">•</span><div class="chips" id="shareviews" style="margin-top:0"><button type="button" class="chip" data-v="pie" aria-pressed="true">Pie chart</button><button type="button" class="chip" data-v="bars" aria-pressed="false">Bars</button></div></div><p class="note">Files uploaded by each person, with their share of the team total.</p><div id="bars"></div></section>
 <section class="card"><div class="card-head"><h2>Upload Frequency</h2><span class="dot" aria-hidden="true">•</span><div class="chips" id="views" style="margin-top:0"><button type="button" class="chip" data-v="calendar" aria-pressed="true">Calendar</button><button type="button" class="chip" data-v="lines" aria-pressed="false">Line chart</button><button type="button" class="chip" data-v="columns" aria-pressed="false">Columns</button></div></div><p class="note" id="dnote"></p><div class="chips" id="legend" style="margin-top:0"></div><div id="heat"></div><div class="chart" id="daily"></div></section>
-<section class="card"><div class="card-head"><h2>See Progress</h2></div><div class="chart" id="pbox"><div class="prog-date" id="pdate"><button type="button" class="chip" id="rs">Restart</button><div class="pd-text" id="pdtext"></div><button type="button" class="chip" id="pp">Pause</button></div><div class="spx" id="spx"><button type="button" data-m="1" aria-pressed="true">1x</button><button type="button" data-m="1.5" aria-pressed="false">1.5x</button><button type="button" data-m="2" aria-pressed="false">2x</button><button type="button" data-m="3" aria-pressed="false">3x</button></div></div></section>
+<section class="card"><div class="card-head"><h2>See Progress</h2></div><div class="chips" id="plegend" style="margin-top:0"></div><div class="chart" id="pbox"><div class="prog-date" id="pdate"><button type="button" class="chip" id="rs">Restart</button><div class="pd-text" id="pdtext"></div><button type="button" class="chip" id="pp">Pause</button></div><div class="spx" id="spx"><button type="button" data-m="1" aria-pressed="true">1x</button><button type="button" data-m="1.5" aria-pressed="false">1.5x</button><button type="button" data-m="2" aria-pressed="false">2x</button><button type="button" data-m="3" aria-pressed="false">3x</button></div></div></section>
 <section class="card"><h2>Work Insights</h2><div class="tw"><table><thead><tr><th rowspan="2"></th><th class="sep doj">Date of Joining</th><th class="sep" colspan="2">Total Days of</th><th class="sep" colspan="2">Longest Without Uploads Time</th><th class="sep" colspan="2">Most Uploaded On</th></tr><tr><th class="sep"></th><th class="sep">Uploads</th><th>Joining</th><th class="sep">Gap</th><th>Days</th><th class="sep">Date</th><th>Files</th></tr></thead><tbody id="wbody"></tbody></table></div></section>
 </div>
 <script>
@@ -244,6 +244,7 @@ let view="calendar";
 const NOTES={calendar:"Each day is split by person. The number inside a tile is the files uploaded that day.",lines:"Each line is one person. Point at a day for the breakdown.",columns:"Each column is one day, split by person. Point at a column for the breakdown."};
 let calIdx=null;
 let cardSel=null;
+let progSel=null;
 let shareView="pie";
 
 function niceScale(m){for(const st of [1,2,5,10,20,25,50,100]){if(Math.ceil(m/st)<=7)return {st:st,max:Math.ceil(m/st)*st}}return {st:100,max:Math.ceil(m/100)*100}}
@@ -341,7 +342,17 @@ function renderBody(){
  const cDays=days.map(d=>({date:d.date,total:usePeople.reduce((a,p)=>a+(per.get(p.person+"|"+d.date)||0),0)}));
  const cRows=rows.filter(r=>usePeople.some(p=>p.person===r.person));
 
- progList=[...people].sort((a,b)=>firstOf.get(a.person).localeCompare(firstOf.get(b.person)));progDays=days;{const people=usePeople,days=cDays,rows=cRows;
+ {const pl=$("plegend");pl.replaceChildren();
+ const pAll=el("button","chip","All");pAll.type="button";pAll.dataset.p="*";pAll.setAttribute("aria-pressed",String(!progSel));
+ pAll.addEventListener("click",()=>{progSel=null;render()});
+ pl.append(pAll);
+ people.forEach(p=>{const b=el("button","chip");b.type="button";b.dataset.p=p.person;b.style.setProperty("--c",colOf(p.person));
+  const w=el("span","sw");w.style.background=colOf(p.person);w.style.margin="0";b.append(w,document.createTextNode(p.person));
+  b.setAttribute("aria-pressed",String(!!progSel&&progSel.has(p.person)));
+  b.addEventListener("click",ev=>{if(ev.shiftKey){progSel=progSel&&progSel.size===1&&progSel.has(p.person)?null:new Set([p.person]);render();return}const s2=new Set(progSel||[]);if(s2.has(p.person))s2.delete(p.person);else s2.add(p.person);progSel=s2.size?s2:null;render()});
+  pl.append(b)})}
+ const pPick=progSel?people.filter(p=>progSel.has(p.person)):people;
+ progList=[...(pPick.length?pPick:people)].sort((a,b)=>firstOf.get(a.person).localeCompare(firstOf.get(b.person)));progDays=days;{const people=usePeople,days=cDays,rows=cRows;
  const mg={t:12,r:16,b:30,l:36},W=Math.max(260,box.clientWidth,days.length*34+mg.l+mg.r),H=400,iw=W-mg.l-mg.r,ih=H-mg.t-mg.b;
  const lineMode=view==="lines";
  const sc=niceScale(lineMode?Math.max(...rows.map(r=>r.files),1):Math.max(...days.map(d=>d.total),1)),mx=sc.max;
