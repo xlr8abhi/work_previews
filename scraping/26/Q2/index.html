@@ -136,6 +136,32 @@ td:first-child,th.pc{text-align:left}
 .sep{border-left:1px solid var(--line)}
 th[colspan],th.doj{background:color-mix(in srgb,var(--fg) 7%,transparent)}
 th{color:var(--mut);font-weight:600;font-size:14px}
+@media(max-width:640px){
+body{padding:20px 12px}
+.q{gap:16px}
+h1{font-size:26px}
+.tiles{grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{padding:14px}
+.v{font-size:28px}
+.k,.s{font-size:13px}
+.card{padding:18px 16px;gap:14px}
+.note{font-size:14px}
+.chart{min-height:0}
+.prog{height:340px;padding:0 0 0 34px;gap:2px}
+.pgrid{left:34px;right:0}
+.plab{width:28px;font-size:11px}
+.pcol{flex:1 1 44px;min-width:44px}
+.pname{font-size:10px}
+.pval{font-size:13px}
+.cal-cd.ph{display:none}
+.cal-grid{gap:6px 4px}
+.cal-tot{font-size:11px;bottom:2px;right:2px;padding:2px 3px}
+.brow{grid-template-columns:minmax(64px,90px) 1fr auto;gap:10px}
+.bval .pct{margin-left:8px}
+.pielist{min-width:0;width:100%}
+.piewrap{flex-direction:column;align-items:center;gap:14px}
+th,td{padding:10px 14px}
+}
 </style></head><body>
 <div class="q">
 <header><h1>Q2 Upload Activity</h1></header>
@@ -273,7 +299,7 @@ function renderBody(){
 
  if(shareView==="pie"){
   const wrapP=el("div","piewrap");
-  const SW=700,SH=420,R=115,CX=SW/2,CY=SH/2;
+  const narrow=innerWidth<640;const SW=narrow?260:700,SH=narrow?260:420,R=narrow?115:115,CX=SW/2,CY=SH/2;
   const ps=svgn("svg",{width:SW,height:SH,viewBox:"0 0 "+SW+" "+SH,role:"img","aria-label":"Pie chart of each person's share of files uploaded"});
   ps.style.maxWidth="100%";
   const pg=ps;
@@ -293,9 +319,9 @@ function renderBody(){
     const l1=svgn("tspan",{x:l.x+(l.right?6:-6),dy:"0.1em"});l1.textContent=l.p.person;
     const l2=svgn("tspan",{x:l.x+(l.right?6:-6),dy:"1.25em",fill:"var(--mut)","font-size":13});l2.textContent=l.p.files+" files \u00b7 "+(l.p.share*100).toFixed(1)+"%";
     tx.append(l1,l2);ps.append(tx)})};
-  if(people.length===1){const c=svgn("circle",{cx:CX,cy:CY,r:R,fill:colOf(people[0].person),stroke:"#1f1e1d","stroke-width":1.5});pg.append(c);drawLabels([[people[0],-Math.PI/4]])}
-  else{let a0=-Math.PI/2;const slices=[];people.forEach(p=>{const a1=a0+p.share*2*Math.PI;const lg2=a1-a0>Math.PI?1:0;const d="M"+CX+","+CY+" L"+(CX+R*Math.cos(a0))+","+(CY+R*Math.sin(a0))+" A"+R+","+R+" 0 "+lg2+" 1 "+(CX+R*Math.cos(a1))+","+(CY+R*Math.sin(a1))+" Z";const sl=svgn("path",{d:d,fill:colOf(p.person),stroke:"#1f1e1d","stroke-width":1.5,"stroke-linejoin":"round"});pg.append(sl);slices.push([p,(a0+a1)/2]);a0=a1});drawLabels(slices)}
-  wrapP.append(ps);bars.append(wrapP);
+  if(people.length===1){const c=svgn("circle",{cx:CX,cy:CY,r:R,fill:colOf(people[0].person),stroke:"#1f1e1d","stroke-width":1.5});pg.append(c);if(!narrow)drawLabels([[people[0],-Math.PI/4]])}
+  else{let a0=-Math.PI/2;const slices=[];people.forEach(p=>{const a1=a0+p.share*2*Math.PI;const lg2=a1-a0>Math.PI?1:0;const d="M"+CX+","+CY+" L"+(CX+R*Math.cos(a0))+","+(CY+R*Math.sin(a0))+" A"+R+","+R+" 0 "+lg2+" 1 "+(CX+R*Math.cos(a1))+","+(CY+R*Math.sin(a1))+" Z";const sl=svgn("path",{d:d,fill:colOf(p.person),stroke:"#1f1e1d","stroke-width":1.5,"stroke-linejoin":"round"});pg.append(sl);slices.push([p,(a0+a1)/2]);a0=a1});if(!narrow)drawLabels(slices)}
+  wrapP.append(ps);if(narrow){const pl=el("div","pielist");people.forEach(p=>{const rw=el("div","pierow");const nm=el("div","bname");const sw=el("span","sw");sw.style.background=colOf(p.person);nm.append(sw,document.createTextNode(p.person));const vv=el("div","bval");vv.append(el("span",null,p.files+" files"),el("span","pct",(p.share*100).toFixed(1)+"%"));rw.append(nm,vv);pl.append(rw)});wrapP.append(pl)}bars.append(wrapP);
  } else people.forEach(p=>{const r=el("div","brow");const tr=el("div");const b=el("div","bar");b.style.width=(p.files/top.files*100)+"%";b.style.background=colOf(p.person);tr.append(b);const v=el("div","bval");v.append(el("span",null,p.files),el("span","pct",(p.share*100).toFixed(1)+"%"));r.append(el("div","bname",p.person),tr,v);bars.append(r)});
 
  const cPeople=cardSel?people.filter(p=>cardSel.has(p.person)):people;
